@@ -1,0 +1,6 @@
+#+TITLE: cl-websocket-kit
+#+DESCRIPTION: WebSocket framing and sessions for Common Lisp
+#+SITE_URL: https://nerima-lisp.github.io/cl-websocket-kit/
+#+REPO_URL: https://github.com/nerima-lisp/cl-websocket-kit
+
+- [[file:src/index.org][Home]]

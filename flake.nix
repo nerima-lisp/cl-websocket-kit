@@ -4,8 +4,18 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
+    cl-nix-forge = {
+      url = "github:nerima-lisp/cl-nix-forge/v0.8.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.orgsite.follows = "orgsite";
+    };
+    orgsite = {
+      url = "github:nerima-lisp/orgsite/v0.1.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     cl-weave = {
-      url = "github:nerima-lisp/cl-weave/v1.5.0";
+      url = "github:nerima-lisp/cl-weave/v1.7.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -63,7 +73,7 @@
     };
 
     cl-http-kit = {
-      url = "github:nerima-lisp/cl-http-kit/v0.5.0";
+      url = "github:nerima-lisp/cl-http-kit/v0.6.0";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.cl-weave.follows = "cl-weave";
       inputs.cl-boundary-kit.follows = "cl-boundary-kit";
@@ -82,6 +92,8 @@
     {
       self,
       nixpkgs,
+      cl-nix-forge,
+      orgsite,
       cl-weave,
       cl-http-message-kit,
       cl-hpack-codec-kit,
@@ -129,7 +141,7 @@
         system: pkgs: {
           default = pkgs.stdenvNoCC.mkDerivation {
             pname = "cl-websocket-kit";
-            version = "0.1.0";
+            version = "0.2.0";
             src = self;
             dontBuild = true;
             installPhase = ''
@@ -181,6 +193,25 @@
               pkgs.socat
             ];
           };
+        }
+      );
+
+      checks = forEachSystem (
+        system: pkgs: {
+          docs = cl-nix-forge.lib.${system}.mkOrgsiteDocs {
+            root = ./docs;
+            orgsite = orgsite.packages.${system}.default;
+            pname = "cl-websocket-kit-docs";
+            version = self.packages.${system}.default.version;
+          };
+          default = pkgs.runCommand "cl-websocket-kit-tests" { } ''
+            export HOME="$TMPDIR"
+            cp -R ${self} source
+            chmod -R u+w source
+            cd source
+            ${self.apps.${system}.test.program}
+            touch "$out"
+          '';
         }
       );
 
@@ -236,9 +267,7 @@
             text = ''
               export SBCL_HOME="${pkgs.sbcl}/lib/sbcl"
               export CL_SOURCE_REGISTRY="$PWD:${sourceRegistry}"
-              cl-weave run --load "$PWD/cl-websocket-kit.asd" \
-                cl-websocket-kit/test --reporter spec --max-workers 1 \
-                --fail-with-no-tests --test-timeout-ms 30000
+              sbcl --script "$PWD/run-tests.lisp"
             '';
           };
         in
